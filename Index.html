@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>DBM Patient Records</title>
+</head>
+<body style="margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh">
+<div id="msg">Loading DBM Patient Records…</div>
+<script>
+// Paste your Web app URL (ends in /exec) between the quotes:
+const DBM_API = 'PASTE_WEB_APP_URL_HERE';
+
+fetch(DBM_API + '?view=app')
+  .then(r => r.text())
+  .then(html => {
+    html = html.replace('<head>', '<head><script>window.DBM_API=' + JSON.stringify(DBM_API) + ';<\/script>');
+    document.open(); document.write(html); document.close();
+  })
+  .catch(() => { document.getElementById('msg').textContent = 'Cannot reach the records system. Check the internet connection and try again.'; });
+</script>
+</body>
+</html>

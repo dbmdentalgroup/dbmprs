@@ -1,23 +1,53 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>DBM Patient Records</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DBM Records">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 </head>
-<body style="margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh">
-<div id="msg">Loading DBM Patient Records…</div>
+<body style="margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center">
+<div><img src="icon-192.png" width="96" height="96" alt=""><div id="msg" style="margin-top:12px">Loading DBM Patient Records…</div></div>
 <script>
 // Paste your Web app URL (ends in /exec) between the quotes:
 const DBM_API = 'https://script.google.com/macros/s/AKfycbwvTc7zBNOvW6uzQ6Bk5SSQHeN34a8U579IFbNRMupMRg93rHzEtl64oPXnd9_bEHv3Aw/exec';
 
-fetch(DBM_API + '?view=app')
+// Keeps the app icon and name after the system loads (the page is replaced below).
+const APP_HEAD = '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="favicon.png">' +
+  '<link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#000000">' +
+  '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">' +
+  '<meta name="apple-mobile-web-app-title" content="DBM Records"><meta name="apple-mobile-web-app-status-bar-style" content="black">';
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+(function () {   // kept in its own scope so nothing here clashes with the app's own names
+// Speed: the app page is kept on this device, so it opens at once. A fresh copy is fetched in the background
+// every time and used from the next opening (the app reloads itself once if the server has a newer version).
+const KEY = 'dbm_app_html';
+function show(html, fromCache) {
+  html = html.replace('<head>', '<head><script>window.DBM_API=' + JSON.stringify(DBM_API) + ';window.DBM_FROM_CACHE=' + (fromCache ? 'true' : 'false') + ';<\/script>' + APP_HEAD);
+  document.open(); document.write(html); document.close();
+}
+let cached = null;
+try { cached = localStorage.getItem(KEY); } catch (e) {}
+const fresh = fetch(DBM_API + '?view=app', { cache: 'no-store' })
   .then(r => r.text())
   .then(html => {
-    html = html.replace('<head>', '<head><script>window.DBM_API=' + JSON.stringify(DBM_API) + ';<\/script>');
-    document.open(); document.write(html); document.close();
-  })
+    if (html.indexOf('APP_VERSION') < 0) throw new Error('Not the app page');
+    try { localStorage.setItem(KEY, html); } catch (e) {}
+    return html;
+  });
+if (cached) show(cached, true);
+else fresh.then(html => show(html, false))
   .catch(() => { document.getElementById('msg').textContent = 'Cannot reach the records system. Check the internet connection and try again.'; });
+})();
 </script>
 </body>
 </html>

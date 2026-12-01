@@ -13,8 +13,9 @@
 <meta name="apple-mobile-web-app-title" content="DBM Records">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 </head>
-<body style="margin:0;background:#000;color:#fff;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center">
-<div><img src="icon-192.png" width="96" height="96" alt=""><div id="msg" style="margin-top:12px">Loading DBM Patient Records…</div></div>
+<body style="margin:0;background:#000;color:#bdbdb8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+<img src="icon-192.png" width="88" height="88" alt="" style="border-radius:20px;display:block">
+<div id="msg" style="margin-top:18px;font-size:12px;letter-spacing:3px;text-transform:uppercase">Loading DBM Records</div>
 <script>
 // Paste your Web app URL (ends in /exec) between the quotes:
 const DBM_API = 'https://script.google.com/macros/s/AKfycbwvTc7zBNOvW6uzQ6Bk5SSQHeN34a8U579IFbNRMupMRg93rHzEtl64oPXnd9_bEHv3Aw/exec';
@@ -44,8 +45,10 @@ const fresh = fetch(DBM_API + '?view=app', { cache: 'no-store' })
     try { localStorage.setItem(KEY, html); } catch (e) {}
     return html;
   });
-if (cached) show(cached, true);
-else fresh.then(html => show(html, false))
+// Swap the page only after this loading screen has finished building; writing earlier would put the app *beside* it.
+const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', () => setTimeout(fn, 0)) : setTimeout(fn, 0);
+if (cached) ready(() => show(cached, true));
+else fresh.then(html => ready(() => show(html, false)))
   .catch(() => { document.getElementById('msg').textContent = 'Cannot reach the records system. Check the internet connection and try again.'; });
 })();
 </script>

@@ -1,4 +1,4 @@
-// DBM Patient Records: lets phones, tablets and computers install the app icon.
+// DBM Patient Management Systems: lets phones, tablets and computers install the app icon.
 // Records are never stored here; every page load comes fresh from the internet.
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));

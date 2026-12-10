@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>DBM Patient Records</title>
+<title>DBM Patient Management Systems</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -15,7 +15,7 @@
 </head>
 <body style="margin:0;background:#000;color:#bdbdb8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
 <img src="icon-192.png" width="88" height="88" alt="" style="border-radius:20px;display:block">
-<div id="msg" style="margin-top:18px;font-size:12px;letter-spacing:3px;text-transform:uppercase">Loading DBM Records</div>
+<div id="msg" style="margin-top:18px;font-size:12px;letter-spacing:3px;text-transform:uppercase">Loading DBM Patient Management Systems</div>
 <script>
 // Paste your Web app URL (ends in /exec) between the quotes:
 const DBM_API = 'https://script.google.com/macros/s/AKfycbwvTc7zBNOvW6uzQ6Bk5SSQHeN34a8U579IFbNRMupMRg93rHzEtl64oPXnd9_bEHv3Aw/exec';
@@ -29,16 +29,17 @@ const APP_HEAD = '<link rel="manifest" href="manifest.webmanifest"><link rel="ic
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 (function () {   // kept in its own scope so nothing here clashes with the app's own names
-// Speed: the app page is kept on this device, so it opens at once. A fresh copy is fetched in the background
-// every time and used from the next opening (the app reloads itself once if the server has a newer version).
+// Speed: the app page is kept on this device, so it opens at once. The app itself fetches a fresh copy a few seconds
+// after the patient list has arrived (v1.27), so the two downloads never compete on a slow connection.
+// The app reloads itself once if the server has a newer version.
 const KEY = 'dbm_app_html';
 function show(html, fromCache) {
-  html = html.replace('<head>', '<head><script>window.DBM_API=' + JSON.stringify(DBM_API) + ';window.DBM_FROM_CACHE=' + (fromCache ? 'true' : 'false') + ';<\/script>' + APP_HEAD);
+  html = html.replace('<head>', '<head><script>window.DBM_API=' + JSON.stringify(DBM_API) + ';window.DBM_FROM_CACHE=' + (fromCache ? 'true' : 'false') + ';window.DBM_LAZY=true;<\/script>' + APP_HEAD);
   document.open(); document.write(html); document.close();
 }
 let cached = null;
 try { cached = localStorage.getItem(KEY); } catch (e) {}
-const fresh = fetch(DBM_API + '?view=app', { cache: 'no-store' })
+const getFresh = () => fetch(DBM_API + '?view=app', { cache: 'no-store' })
   .then(r => r.text())
   .then(html => {
     if (html.indexOf('APP_VERSION') < 0) throw new Error('Not the app page');
@@ -48,7 +49,7 @@ const fresh = fetch(DBM_API + '?view=app', { cache: 'no-store' })
 // Swap the page only after this loading screen has finished building; writing earlier would put the app *beside* it.
 const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', () => setTimeout(fn, 0)) : setTimeout(fn, 0);
 if (cached) ready(() => show(cached, true));
-else fresh.then(html => ready(() => show(html, false)))
+else getFresh().then(html => ready(() => show(html, false)))
   .catch(() => { document.getElementById('msg').textContent = 'Cannot reach the records system. Check the internet connection and try again.'; });
 })();
 </script>

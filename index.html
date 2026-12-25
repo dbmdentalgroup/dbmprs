@@ -39,6 +39,11 @@ function show(html, fromCache) {
 }
 let cached = null;
 try { cached = localStorage.getItem(KEY); } catch (e) {}
+// PRS 1.47 to 1.49 stay blank when they reopen from the copies kept on this device. Drop those copies, so the app starts fresh.
+try {
+  if (cached && /APP_VERSION = '1\.4[789]'/.test(cached)) { cached = null; localStorage.removeItem(KEY); }
+  if (/"version":"1\.4[789]"/.test(localStorage.getItem('dbm_boot') || '')) localStorage.removeItem('dbm_boot');
+} catch (e) {}
 const getFresh = () => fetch(DBM_API + '?view=app', { cache: 'no-store' })
   .then(r => r.text())
   .then(html => {
